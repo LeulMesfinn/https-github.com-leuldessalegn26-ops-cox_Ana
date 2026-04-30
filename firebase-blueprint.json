@@ -1,0 +1,72 @@
+{
+  "entities": {
+    "CaseStudy": {
+      "title": "Case Study",
+      "description": "A detailed case study about business, science, or leadership.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "The title of the case study." },
+        "description": { "type": "string", "description": "A short summary of the case." },
+        "category": { "type": "string", "enum": ["Business", "Science", "Leadership"], "description": "The main category of the case." },
+        "content": { "type": "string", "description": "The full markdown content of the case study." },
+        "author": { "type": "string", "description": "The author of the case study." },
+        "publishDate": { "type": "string", "format": "date-time", "description": "When the case was published." },
+        "thumbnailUrl": { "type": "string", "description": "URL to the thumbnail image." },
+        "youtubeUrl": { "type": "string", "description": "Optional link to a related YouTube video." },
+        "featured": { "type": "boolean", "description": "Whether this case is featured on the home page." }
+      },
+      "required": ["title", "description", "category", "content", "publishDate"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "A content category.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "The name of the category." },
+        "description": { "type": "string", "description": "A description of what this category covers." },
+        "iconName": { "type": "string", "description": "The name of the Lucide icon to use." }
+      },
+      "required": ["name", "description", "iconName"]
+    },
+    "Subscriber": {
+      "title": "Subscriber",
+      "description": "A user who has subscribed to the newsletter.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "description": "The subscriber's email address." },
+        "subscribedAt": { "type": "string", "format": "date-time", "description": "When they subscribed." }
+      },
+      "required": ["email", "subscribedAt"]
+    },
+    "User": {
+      "title": "User",
+      "description": "A registered user of the platform.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "The user's display name." },
+        "email": { "type": "string", "format": "email", "description": "The user's email address." },
+        "role": { "type": "string", "enum": ["admin", "user"], "description": "The user's role." }
+      },
+      "required": ["uid", "email", "role"]
+    }
+  },
+  "firestore": {
+    "/cases/{caseId}": {
+      "schema": "CaseStudy",
+      "description": "Collection of case studies."
+    },
+    "/categories/{categoryId}": {
+      "schema": "Category",
+      "description": "Collection of content categories."
+    },
+    "/subscribers/{subscriberId}": {
+      "schema": "Subscriber",
+      "description": "Collection of newsletter subscribers."
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Collection of user profiles."
+    }
+  }
+}

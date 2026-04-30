@@ -1,0 +1,147 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: cases
+    // Document ID: caseId (string)
+    // Fields:
+    //   - title: string (required)
+    //   - description: string (required)
+    //   - category: string (required, enum: Business, Science, Leadership)
+    //   - content: string (required, markdown)
+    //   - author: string (optional)
+    //   - publishDate: timestamp (required)
+    //   - thumbnailUrl: string (optional)
+    //   - youtubeUrl: string (optional)
+    //   - featured: bool (optional)
+    //
+    // Collection: categories
+    // Document ID: categoryId (string)
+    // Fields:
+    //   - name: string (required)
+    //   - description: string (required)
+    //   - iconName: string (required)
+    //
+    // Collection: subscribers
+    // Document ID: subscriberId (string)
+    // Fields:
+    //   - email: string (required, email format)
+    //   - subscribedAt: timestamp (required)
+    //
+    // Collection: users
+    // Document ID: userId (string, matches Auth UID)
+    // Fields:
+    //   - uid: string (required)
+    //   - displayName: string (optional)
+    //   - email: string (required, email format)
+    //   - role: string (required, enum: admin, user)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "leuldessalegn26@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUrl(url) {
+      return url is string && (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidCase(data) {
+      return hasRequiredFields(['title', 'description', 'category', 'content', 'publishDate']) &&
+             data.title is string && data.title.size() > 0 && data.title.size() < 200 &&
+             data.description is string && data.description.size() > 0 && data.description.size() < 1000 &&
+             data.category in ['Business', 'Science', 'Leadership'] &&
+             data.content is string && data.content.size() > 0 &&
+             data.publishDate is timestamp &&
+             (!('thumbnailUrl' in data) || isValidUrl(data.thumbnailUrl)) &&
+             (!('youtubeUrl' in data) || isValidUrl(data.youtubeUrl)) &&
+             (!('featured' in data) || data.featured is bool);
+    }
+
+    function isValidCategory(data) {
+      return hasRequiredFields(['name', 'description', 'iconName']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 50 &&
+             data.description is string && data.description.size() > 0 && data.description.size() < 500 &&
+             data.iconName is string && data.iconName.size() > 0;
+    }
+
+    function isValidSubscriber(data) {
+      return hasRequiredFields(['email', 'subscribedAt']) &&
+             isValidEmail(data.email) &&
+             data.subscribedAt is timestamp;
+    }
+
+    function isValidUser(data) {
+      return hasRequiredFields(['uid', 'email', 'role']) &&
+             data.uid == request.auth.uid &&
+             isValidEmail(data.email) &&
+             data.role in ['admin', 'user'];
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /cases/{caseId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() && isValidCase(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /categories/{categoryId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() && isValidCategory(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /subscribers/{subscriberId} {
+      allow read: if isAdmin();
+      allow create: if isValidSubscriber(request.resource.data);
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && (request.resource.data.role == 'user' || isAdmin());
+      allow update: if (isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.role == resource.data.role) || isAdmin();
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

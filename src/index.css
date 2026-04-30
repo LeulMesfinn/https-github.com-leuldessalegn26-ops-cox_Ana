@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-red: #E31E24;
+  --color-brand-black: #000000;
+  --color-brand-white: #FFFFFF;
+  
+  --font-display: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  :root {
+    --bg-color: #000000;
+    --text-color: #FFFFFF;
+    --border-color: rgba(255, 255, 255, 0.1);
+    --muted-text: rgba(255, 255, 255, 0.4);
+    --card-bg: #000000;
+  }
+
+  .light {
+    --bg-color: #FFFFFF;
+    --text-color: #000000;
+    --border-color: rgba(0, 0, 0, 0.1);
+    --muted-text: rgba(0, 0, 0, 0.6);
+    --card-bg: #F5F5F5;
+  }
+
+  body {
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    @apply font-body antialiased transition-colors duration-300;
+  }
+  
+  h1, h2, h3, h4 {
+    @apply font-display font-black uppercase tracking-tighter;
+  }
+}
+
+.text-stroke {
+  -webkit-text-stroke: 1px var(--border-color);
+  color: transparent;
+}
+
+.red-box-shadow {
+  box-shadow: 10px 10px 0px var(--color-brand-red);
+}
+
+@keyframes marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-marquee {
+  animation: marquee 20s linear infinite;
+}
